@@ -246,7 +246,7 @@ struct HashMapNum {
 
 static __always_inline HMAP_UINT djb2_hash(const char *restrict str) {
   HMAP_UINT hash = 5381;
-  uint8 c;
+  Uchar c;
   while ((c = *str++)) {
     hash = (((hash << 5) + hash) + c);
   }
@@ -270,7 +270,7 @@ static __always_inline HMAP_UINT djb2_hash(const char *restrict str) {
 
 static __always_inline HMAP_UINT fnv1a_hash(const char *restrict str) {
   HMAP_UINT hash = FNV1A_BASE;
-  uint8 c;
+  Uchar c;
   while ((c = *str++)) {
     hash = ((hash ^ c) * FNV1A_PRIME);
   }

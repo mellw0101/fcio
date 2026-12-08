@@ -4,7 +4,18 @@
   @date    3-3-2025.
 
  */
+#define _USE_ALL_BUILTINS
 #include "../include/proto.h"
+
+
+/* ---------------------------------------------------------- Defines ---------------------------------------------------------- */
+
+
+#define READ_CHUNK  (512)
+
+
+/* ---------------------------------------------------------- Global-Functions ---------------------------------------------------------- */
+
 
 
 /* Lock a file descriptor. */
@@ -64,4 +75,32 @@ void restfdflags(int fd, int *f) {
   ALWAYS_ASSERT(fd >= 0);
   ASSERT(f);
   ALWAYS_ASSERT(fcntl(fd, F_SETFL, *f) != -1);
+}
+
+/* Read the file at `path`, note that the file at `path` must exist, will terminate otherwise. */
+char *fcio_read_file(const char *const restrict path, size_t *out_len) {
+  ASSERT(path);
+  ASSERT(file_exists(path));
+  ssize_t total_read = 0;
+  ssize_t by_read;
+  char   *ret;
+  int     fd  = open(path, O_RDONLY);
+  if (fd == -1) {
+    FCIO_LOG_ERR("Failed to open file '%s': %s", path, strerror(errno));
+    return NULL;
+  }
+  ret = xmalloc(READ_CHUNK + 1);
+  while ((by_read = read(fd, (ret + total_read), READ_CHUNK)) > 0) {
+    total_read += by_read;
+    ret         = xrealloc(ret, (total_read + READ_CHUNK + 1));
+  }
+  close(fd);
+  ret = xrealloc(ret, (total_read + 1));
+  ret[total_read] = '\0';
+  if (by_read == -1) {
+    FCIO_LOG_ERR("Failed to read file '%s'.", path);
+    free(ret);
+  }
+  ASSIGN_IF_VALID(out_len, (size_t)total_read);
+  return ret;
 }

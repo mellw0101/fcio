@@ -103,3 +103,59 @@ int charlen(const char *const restrict ptr) {
 bool isconeof(const char c, const char *const restrict string) {
   return (strchr(string, c));
 }
+
+/* ----------------------------- Char length ----------------------------- */
+
+/* Return the number of bytes in the character that starts at *pointer. */
+int utf8_char_length(const char *const restrict ptr) {
+  Uchar c1;
+  Uchar c2;
+  if ((Uchar)*ptr > 0xC1) {
+    c1 = (Uchar)ptr[0];
+    c2 = (Uchar)ptr[1];
+    if ((c2 ^ 0x80) > 0x3F) {
+      return 1;
+    }
+    if (c1 < 0xE0) {
+      return 2;
+    }
+    if (((Uchar)ptr[2] ^ 0x80) > 0x3F) {
+      return 1;
+    }
+    if (c1 < 0xF0) {
+      if ((c1 > 0xE0 || c2 >= 0xA0) && (c1 != 0xED || c2 < 0xA0)) {
+        return 3;
+      }
+      else {
+        return 1;
+      }
+    }
+    if (((Uchar)ptr[3] ^ 0x80) > 0x3F) {
+      return 1;
+    }
+    if (c1 > 0xF4) {
+      return 1;
+    }
+    if ((c1 > 0xF0 || c2 >= 0x90) && (c1 != 0xF4 || c2 < 0x90)) {
+      return 4;
+    }
+  }
+  return 1;
+}
+
+/* ----------------------------- Chars equal ----------------------------- */
+
+/* Returns `TRUE` if the characters at `*s0` and `*s1` are equal. */
+bool utf8_chars_equal(const char *const restrict s0, const char *const restrict s1) {
+  int s0_len = utf8_char_length(s0);
+  int s1_len = utf8_char_length(s1);
+  if (s0_len == s1_len) {
+    for (int i=0; i<s0_len; ++i) {
+      if (s0[i] != s1[i]) {
+        return FALSE;
+      }
+    }
+    return TRUE;
+  }
+  return FALSE;
+}

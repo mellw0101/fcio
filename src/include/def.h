@@ -6,20 +6,20 @@
  */
 #pragma once
 
-# define int8   signed char
-# define int16  short int
-#if __WIN__
-# define int32   long int
-# define int64   long long int
-#else
-# define int32   int
-# define int64   long int
-#endif
+// # define int8   signed char
+// # define int16  short int
+// #if __WIN__
+// # define int32   long int
+// # define int64   long long int
+// #else
+// # define int32   int
+// # define int64   long int
+// #endif
 
-#define uint8   unsigned char
-#define uint16  unsigned int16
-#define uint32  unsigned int32
-#define uint64  unsigned int64
+// #define uint8   unsigned char
+// #define uint16  unsigned int16
+// #define uint32  unsigned int32
+// #define uint64  unsigned int64
 
 
 /* ---------------------------------------------------------- Includes ---------------------------------------------------------- */
@@ -99,6 +99,9 @@
 #ifdef SYS_BIG_ENDIAN
 # undef SYS_BIG_ENDIAN
 #endif
+#ifdef PACKED_UINT_LE
+# undef PACKED_UINT_LE
+#endif
 #ifdef PACKED_UINT
 # undef PACKED_UINT
 #endif
@@ -119,6 +122,9 @@
 #endif
 #ifdef PASS_IF_NON_NEG
 # undef PASS_IF_NON_NEG
+#endif
+#ifdef ZERO_MEM
+# undef ZERO_MEM
 #endif
 
 /* Perform actions protected from accidental missuse. */
@@ -168,6 +174,10 @@
 # define SYS_BIG_ENDIAN     _BIG_ENDIAN
 # define SYS_LITTLE_ENDIAN  _LITTLE_ENDIAN
 #endif
+
+#define PACKED_UINT_LE(r, g, b, a)                                                          \
+  /* When using little endian memory layout, we place the least significant byte first. */  \
+  ((Uint)(((Uchar)(a) << 24) | ((Uchar)(b) << 16) | ((Uchar)(g) << 8) | (Uchar)(r)))
 
 #ifdef SYS_BYTE_ORDER
 # if SYS_BYTE_ORDER == SYS_LITTLE_ENDIAN
@@ -300,6 +310,23 @@
 
 #define memset_stuc_zero(x)  \
   memset((x), 0, sizeof((x)))
+
+#define ZERO_MEM(x)  \
+  memset((x), 0, sizeof(*(x)))
+
+#define FOREACH_1(end)  \
+  for (size_t i=0; i<(end); ++i)
+
+#define FOREACH_2(name, end)  \
+  for (size_t name=0; name<(end); ++name)
+
+#define FOREACH(...)  VA_MACRO(FOREACH_, __VA_ARGS__)
+
+#define FREE_AND_NULL(ptr)  \
+  DO_WHILE({                \
+    free(ptr);              \
+    ptr = NULL;             \
+  })
 
 /* ----------------------------- Veriatic macro helpers ----------------------------- */
 
@@ -1053,6 +1080,22 @@
     )
 #else
   /* Useful when adding something to a ptr array and checking the size each time. */
+# define ENSURE_ARRAY_SIZE(array, stride, cap, size)      \
+    DO_WHILE({                                            \
+      if ((cap) == (size)) {                              \
+        (cap)  *= 2;                                      \
+        (array) = xrealloc((array), ((stride) * (cap)));  \
+      }                                                   \
+    })
+
+  /* To save memory rellocate the array to one more then size to hold a null ptr. */
+# define TRIM_ARRAY(array, stride, cap, size)           \
+    DO_WHILE({                                          \
+      (cap)   = ((size) + 1);                           \
+      (array) = xrealloc((array), ((stride) * (cap)));  \
+    })
+
+  /* Useful when adding something to a ptr array and checking the size each time. */
 # define ENSURE_PTR_ARRAY_SIZE(array, cap, size)          \
     DO_WHILE(                                             \
       if ((cap) == (size)) {                              \
@@ -1297,6 +1340,9 @@
 #ifdef CLIST_ITER
 # undef CLIST_ITER
 #endif
+#ifdef CLIST_NITER
+# undef CLIST_NITER
+#endif
 #ifdef CLIST_INIT
 # undef CLIST_INIT
 #endif
@@ -1312,17 +1358,30 @@
 #define CLIST_ADV_PREV(listptr)  DO_WHILE((listptr) = (listptr)->prev;)
 
 #define CLIST_ITER(headptr, ptr, ...)  \
-  DO_WHILE(                            \
+  DO_WHILE({                           \
     if (headptr) {                     \
       __TYPE(headptr) ptr;             \
       __TYPE(headptr) next = headptr;  \
       do {                             \
-        ptr = next;                    \
+        ptr  = next;                   \
         next = next->next;             \
         DO_WHILE(__VA_ARGS__);         \
       } while (next != headptr);       \
     }                                  \
-  )
+  })
+
+#define CLIST_NITER(headptr, nextname, ptr, ...)  \
+  DO_WHILE({                                      \
+    if (headptr) {                                \
+      __TYPE(headptr) ptr;                        \
+      __TYPE(headptr) nextname = headptr;         \
+      do {                                        \
+        ptr      = nextname;                      \
+        nextname = nextname->next;                \
+        DO_WHILE(__VA_ARGS__);                    \
+      } while (nextname != headptr);              \
+    }                                             \
+  })
 
 #define CLIST_INIT(ptr)  DO_WHILE((ptr)->next = (ptr); (ptr)->prev = (ptr);)
 
@@ -1654,7 +1713,7 @@
 
 /* ----------------------------- hashmap.c ----------------------------- */
 
-#define HMAP_UINT  PP_CAT(uint, __WORDSIZE)  /* PP_CAT(PP_CAT(uint, __WORDSIZE), _t) */
+#define HMAP_UINT  /* PP_CAT(uint, __WORDSIZE) */  PP_CAT(PP_CAT(uint, __WORDSIZE), _t)
 
 
 #define ESC_CODE_MOUSE_MOVEMENT_EVENTS(enable)  (enable ? "\033[?1003h\n" : "\033[?1003l\n")
@@ -1698,6 +1757,7 @@ typedef struct {
 /* ----------------------------- cvec.c ----------------------------- */
 
 typedef struct CVEC_T *CVEC;
+typedef struct CCVec  *CCVEC;
 typedef struct CVec  CVec;
 
 /* ----------------------------- hashmap.c ----------------------------- */

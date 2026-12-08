@@ -8,7 +8,7 @@
 #include "../include/proto.h"
 
 
-/*---------------------------------------- Define's ----------------------------------------*/
+/* ---------------------------------------------------------- Defines ---------------------------------------------------------- */
 
 
 #define CVEC_START_CAP  (8)
@@ -20,7 +20,13 @@
   )
 
 
-/*---------------------------------------- Typedef's ----------------------------------------*/
+/* ---------------------------------------------------------- Typedefs ---------------------------------------------------------- */
+
+
+typedef struct CCVec CCVec;
+
+
+/* ---------------------------------------------------------- Structs ---------------------------------------------------------- */
 
 
 struct CVEC_T {
@@ -30,8 +36,15 @@ struct CVEC_T {
   void (*free_func)(void *);
 };
 
+struct CCVec {
+  Ulong  stride;
+  Ulong  cap;
+  Ulong  size;
+  Uchar *data;
+};
 
-/*---------------------------------------- Static function's ----------------------------------------*/
+
+/* ---------------------------------------------------------- Static-Functions ---------------------------------------------------------- */
 
 
 static void new_cvec_free_data(CVEC cv) {
@@ -44,8 +57,12 @@ static void new_cvec_free_data(CVEC cv) {
   }
 }
 
+// static void ccvec_free_data(CCVec *v) {
+//   ASSERT(v);
+// }
 
-/*---------------------------------------- Global function's ----------------------------------------*/
+
+/* ---------------------------------------------------------- Global-Functions ---------------------------------------------------------- */
 
 
 CVEC new_cvec_create(void) {
@@ -114,6 +131,99 @@ void new_cvec_clear(CVEC cv) {
   ASSERT_CV(cv);
   new_cvec_free_data(cv);
   cv->size = 0;
+}
+
+/* ----------------------------- CCVEC ----------------------------- */
+
+CCVEC ccvec_create(Ulong stride) {
+  CCVEC ret = xmalloc(sizeof(*ret));
+  ret->stride = stride;
+  ret->cap    = CVEC_START_CAP;
+  ret->size   = 0;
+  ret->data   = xcalloc(ret->cap, ret->stride);
+  return ret;
+}
+
+/* `nop` on passed `NULL`. */
+void ccvec_free(CCVEC v) {
+  if (!v) {
+    return;
+  }
+  free(v->data);
+  free(v);
+}
+
+Ulong ccvec_size(CCVEC v) {
+  ASSERT_CV(v);
+  return v->size;
+}
+
+void *ccvec_get(CCVEC v, Ulong idx) {
+  ASSERT_CV(v);
+  ALWAYS_ASSERT(idx < v->size);
+  return (v->data + (idx * v->stride));
+}
+
+void ccvec_push_back(CCVEC v, void *p) {
+  ASSERT_CV(v);
+  ENSURE_ARRAY_SIZE(v->data, v->stride, v->cap, v->size);
+  memcpy((v->data + (v->size++ * v->stride)), p, v->stride);
+}
+
+void ccvec_insert(CCVEC v, Ulong idx, void *p) {
+  ASSERT_CV(v);
+  ALWAYS_ASSERT(idx <= v->size);
+  if ((v->size + 1) >= v->cap) {
+    v->cap *= 2;
+    v->data = xrealloc(v->data, (v->cap * v->stride));
+  }
+  memmove((v->data + ((idx + 1) * v->stride)), (v->data + (idx * v->stride)), ((v->size - idx) * v->stride));
+  memcpy((v->data + (idx * v->stride)), p, v->stride);
+}
+
+void ccvec_erase_n(CCVEC v, Ulong idx, Ulong n) {
+  ASSERT_CV(v);
+  ALWAYS_ASSERT(n);
+  ALWAYS_ASSERT(idx < v->size);
+  ALWAYS_ASSERT((idx + n) <= v->size);
+  /* Move 'n' elements forward. */
+  memmove((v->data + (idx * v->stride)), (v->data + ((idx + n) * v->stride)), ((v->size - (idx + n)) * v->stride));
+  /* Zero out 'n' elements at the end. */
+  memset((v->data + ((v->size - n) * v->stride)), 0, (n * v->stride));
+  /* Set the new size. */
+  v->size -= n;
+}
+
+void ccvec_erase(CCVEC v, Ulong idx) {
+  ASSERT_CV(v);
+  ALWAYS_ASSERT(idx < v->size);
+  ccvec_erase_n(v, idx, 1);
+}
+
+void ccvec_clear(CCVEC v) {
+  ASSERT_CV(v);
+  memset(v->data, 0, (v->size * v->stride));
+  v->size = 0;
+}
+
+void ccvec_reserve(CCVEC v, Ulong size) {
+  ASSERT_CV(v);
+  if (v->cap < size) {
+    v->data = xrealloc(v->data, (size * v->stride));
+    memset((v->data + (v->cap * v->stride)), 0, ((size - v->cap) * v->stride));
+    v->cap = size;
+  }
+}
+
+void ccvec_resize(CCVEC v, Ulong size) {
+  ASSERT_CV(v);
+  if (size > v->cap) {
+    ccvec_reserve(v, size);
+    v->size = v->cap;
+  }
+  else {
+    v->size = size;
+  }
 }
 
 

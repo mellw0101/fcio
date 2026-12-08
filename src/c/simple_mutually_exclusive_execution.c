@@ -13,7 +13,7 @@
 #ifndef __WORDSIZE
 # error "Unknown arch bit size, to resolve this error, define '__WORDSIZE', please note that non 32/64 bit sizes might not work."
 #endif
-#define SMUTEX_UINT_T  PP_CAT(uint, __WORDSIZE)
+#define SMUTEX_UINT_T  PP_CAT(PP_CAT(uint, __WORDSIZE), _t)
 
 #define _ALIGN(x)  __attribute__((__aligned__(x)))
 

@@ -154,7 +154,6 @@ static void fcio_log_run_callbacks(FCIO_LOG_MSG msg) {
 _NO_RETURN
 static void *fcio_log_thread_work(void *_UNUSED arg) {
   FCIO_LOG_MSG msg;
-  fcio_log_did_init = TRUE;
   while (TRUE) {
     mutex_lock(msg_mutex);
     while (!queue_size(msg_queue)) {
@@ -258,6 +257,7 @@ void fcio_log_init(void) {
   mutex_init(cb_mutex, NULL);
   thread_create(&thread, NULL, fcio_log_thread_work, NULL);
   thread_detach(thread);
+  fcio_log_did_init = TRUE;
 }
 
 /* ----------------------------- Fcio log va ----------------------------- */

@@ -94,6 +94,10 @@ ptrdiff_t strcasecmp_array(const char *const restrict string, const char **match
 char **split_string_len(const char *const restrict string, const char delim, Ulong *const argc) __THROW _NODISCARD _RETURNS_NONNULL _NONNULL(1);
 char **split_string(const char *const restrict string, const char delim) __THROW _NODISCARD _RETURNS_NONNULL _NONNULL(1);
 
+/* ----------------------------- UTF8 str split ----------------------------- */
+
+char **utf8_strsplit(const char *const restrict str, const char *delim, size_t *out_len, bool allow_empty_lines) __THROW _NODISCARD _RETURNS_NONNULL _NONNULL(1,2);
+
 /* ----------------------------- chararray ----------------------------- */
 
 void chararray_free(char **const restrict array, Ulong len) __THROW _NONNULL(1);
@@ -206,6 +210,21 @@ void *new_cvec_get(CVEC cv, size_t idx);
 void new_cvec_erase_swap_back(CVEC cv, size_t idx);
 void new_cvec_erase_shift(CVEC cv, size_t idx);
 void new_cvec_clear(CVEC cv);
+/* ----------------------------- CCVEC ----------------------------- */
+CCVEC ccvec_create(Ulong stride);
+void  ccvec_free(CCVEC v);
+Ulong ccvec_size(CCVEC v);
+void *ccvec_get(CCVEC v, Ulong idx);
+#define ccvec_get_read_2(v, idx)        (*(void **)ccvec_get(v, idx))
+#define ccvec_get_read_3(v, idx, type)  (*(type *)ccvec_get(v, idx))
+#define ccvec_get_read(...)             VA_MACRO(ccvec_get_read_, __VA_ARGS__)
+void  ccvec_push_back(CCVEC v, void *p);
+void  ccvec_insert(CCVEC v, Ulong idx, void *p);
+void  ccvec_erase_n(CCVEC v, Ulong idx, Ulong n);
+void  ccvec_erase(CCVEC v, Ulong idx);
+void  ccvec_clear(CCVEC v);
+void  ccvec_reserve(CCVEC v, Ulong size);
+void  ccvec_resize(CCVEC v, Ulong size);
 
 CVec *cvec_create(void) __THROW _NODISCARD _RETURNS_NONNULL;
 CVec *cvec_create_setfree(FreeFuncPtr free) __THROW _NODISCARD _RETURNS_NONNULL _NONNULL(1);
@@ -334,6 +353,9 @@ void setfdflags(int fd, int *oldf, int flags);
 /* Restore `fd` to state `*f`. */
 void restfdflags(int fd, int *f);
 
+/* Read the file at `path`, note that the file at `path` must exist, will terminate otherwise. */
+char *fcio_read_file(const char *const restrict path, size_t *out_len) _NODISCARD _NONNULL(1);
+
 
 /* ---------------------------------------------------------- term.c ---------------------------------------------------------- */
 
@@ -360,6 +382,9 @@ void initcheck_utf8(void);
 int charlen(const char *const restrict ptr) __THROW _NODISCARD _CONST _NONNULL(1);
 // int ctowc(wchar *const wc, const char *const c) __THROW _NODISCARD _CONST _NONNULL(1, 2);
 bool isconeof(const char c, const char *const restrict string) __THROW _NODISCARD _CONST _NONNULL(2);
+
+int utf8_char_length(const char *const ptr);
+bool utf8_chars_equal(const char *const restrict s0, const char *const restrict s1);
 
 
 /* ---------------------------------------------------------- future.c ---------------------------------------------------------- */

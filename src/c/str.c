@@ -190,6 +190,50 @@ char **split_string(const char *const restrict string, const char delim) {
   return split_string_len(string, delim, NULL);
 }
 
+/* ----------------------------- UTF8 str split ----------------------------- */
+
+/* Returns an array of all parts of `str` split by `delim`.  If `allow_empty_lines` is `FALSE`,
+ * then all multiples in row of `delim` will be consumed, and not produce empty entries in the array. */
+char **utf8_strsplit(const char *const restrict str, const char *delim, size_t *out_len, bool allow_empty_lines) {
+  ASSERT(str);
+  ASSERT(delim);
+  const char *start = str;
+  const char *end   = str;
+  size_t      cap   = 8;
+  size_t      size  = 0;
+  char      **ret   = xmalloc(cap * _PTRSIZE);
+  while (1) {
+    if (!allow_empty_lines) {
+      while (*start && utf8_chars_equal(start, delim)) {
+        start += utf8_char_length(start);
+      }
+      if (!*start) {
+        break;
+      }
+    }
+    end = start;
+    while (*end && !utf8_chars_equal(end, delim)) {
+      end += utf8_char_length(end);
+    }
+    ENSURE_PTR_ARRAY_SIZE(ret, cap, size);
+    ret[size++] = measured_copy(start, (end - start));
+    if (allow_empty_lines) {
+      if (!*end) {
+        break;
+      }
+      start = (end + utf8_char_length(end));
+    }
+    else {
+      start = end;
+    }
+  }
+  TRIM_PTR_ARRAY(ret, cap, size);
+  ret[size] = NULL;
+  ASSIGN_IF_VALID(out_len, size);
+  return ret;
+}
+
+
 /* ----------------------------- chararray ----------------------------- */
 
 /* Free the memory of the given array, which should contain len elements. */
@@ -537,3 +581,4 @@ char *xstrncpy(char *restrict dst, const char *const restrict src, Ulong n) {
 char *xstrcpy(char *restrict dst, const char *const restrict src) {
   return xstrncpy(dst, src, strlen(src));
 }
+
