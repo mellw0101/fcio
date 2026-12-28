@@ -1595,14 +1595,14 @@
    * `ptr` and either `ptr`->next or `ptr->prev`.    \
    * Note that this does no bounds or validity       \
    * checking, see `DLIST_SAFE_SWAP_FIELD()`. */     \
-  DO_WHILE(                                          \
+  DO_WHILE({                                         \
     if (to_prev) {                                   \
       DLIST_SWAP_FIELD_PREV(ptr, field);             \
     }                                                \
     else {                                           \
       DLIST_SWAP_FIELD_NEXT(ptr, field);             \
     }                                                \
-  )
+  })
 
 #define DLIST_SAFE_SWAP_FIELD(ptr, field, to_prev)   \
   /* Perform a `non-atomic` swap of `field` between  \

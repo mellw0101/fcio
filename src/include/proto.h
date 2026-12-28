@@ -482,14 +482,28 @@ int digits(long n);
 /* ---------------------------------------------------------- hiactime.c ---------------------------------------------------------- */
 
 
-#if !__WIN__
 /* ----------------------------- Hiactime sleep total duration ----------------------------- */
-void hiactime_sleep_total_duration(const struct timespec *const s, struct timespec *const e, Llong nanoseconds);
+
+/* Based on how mush time has elapsed from `s`, sleep until we achive the exact duration in
+ * nanoseconds.  `e` does not need to be gathered by the caller, rather it can be used to measure
+ * the full sleep time after the call.  Note that for milli-second accuracy this is basically perfect. */
+void hiactime_sleep_total_duration(
+  const struct timespec *const s, struct timespec *const e, Llong nanoseconds);
+
 /* ----------------------------- Hiactime nsleep ----------------------------- */
+
+/* High-accuracy `nano-second` sleep. */
 void hiactime_nsleep(Llong nanoseconds);
+
 /* ----------------------------- Hiactime nsleep ----------------------------- */
+
+/* High-accuracy `milli-second` sleep. */
 void hiactime_msleep(double milliseconds);
-#endif
+
+/* ----------------------------- Hiactime elapsed ns ----------------------------- */
+
+/* Returns the total amount of `nano-seconds` elapsed. */
+Llong hiactime_elapsed_ns(void);
 
 
 /* ---------------------------------------------------------- log.c ---------------------------------------------------------- */

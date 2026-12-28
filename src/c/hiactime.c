@@ -54,10 +54,12 @@ static const struct timespec timespec_2 = {0, INTERVAL_2};
 
 /* ----------------------------- Hiactime sleep total duration ----------------------------- */
 
-/* Based on how mush time has elapsed from `s`, sleep until we achive the exact time in nanoseconds.
- * `e` does not need to gathered by the caller, rather can be used to measure the full
- * sleep time after the call.  Note that for milli-second accuracy this is basically perfect. */
-void hiactime_sleep_total_duration(const struct timespec *const s, struct timespec *const e, Llong nanoseconds) {
+/* Based on how mush time has elapsed from `s`, sleep until we achive the exact duration in
+ * nanoseconds.  `e` does not need to be gathered by the caller, rather it can be used to measure
+ * the full sleep time after the call.  Note that for milli-second accuracy this is basically perfect. */
+void hiactime_sleep_total_duration(
+  const struct timespec *const s, struct timespec *const e, Llong nanoseconds)
+{
   long elapsed;
   /* Get the current time. */
   clock_gettime(CLOCK_MONOTONIC, e);
@@ -87,4 +89,13 @@ void hiactime_nsleep(Llong nanoseconds) {
 /* High-accuracy `milli-second` sleep. */
 void hiactime_msleep(double milliseconds) {
   hiactime_nsleep(MILLI_TO_NANO(milliseconds));
+}
+
+/* ----------------------------- Hiactime elapsed ns ----------------------------- */
+
+/* Returns the total amount of `nano-seconds` elapsed. */
+Llong hiactime_elapsed_ns(void) {
+  struct timespec now;
+  clock_gettime(CLOCK_MONOTONIC, &now);
+  return ((now.tv_sec * 1000000000LL) + now.tv_nsec);
 }
